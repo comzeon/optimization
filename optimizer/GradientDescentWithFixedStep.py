@@ -1,0 +1,14 @@
+import numpy as np
+from .Optimizer import Optimizer
+from .direction import *
+from .step import *
+from typing import Tuple, List
+from functor import Functor
+
+
+class GradientDescentWithFixedStep(Optimizer):
+    def __init__(self, objective: Functor, step=0.05, initial: Tuple = None, range: Tuple = (-5, 5), epsilon=1e-8,
+                 max_iter=1000, seed=None, stop_criteria: List = None):
+        step_scheduler = FixedStep(self, step)
+        direction_scheduler = SteepestDirection(self)
+        super().__init__(objective, direction_scheduler, step_scheduler, initial, range, epsilon, max_iter, seed, stop_criteria)

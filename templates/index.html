@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optimization Visualization</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <h1>Optimization Visualization</h1>
+    <div id="plot"></div>
+    <div class="controls">
+        <label for="iteration">Iteration:</label>
+        <input type="number" id="iteration" value="0">
+        <label for="n_steps">N (previous/next steps):</label>
+        <input type="number" id="n_steps" value="5">
+        <button onclick="updatePlot()">Update</button>
+    </div>
+
+    <script>
+        let contourData = null;
+
+        async function fetchContour() {
+            const response = await fetch("/api/contour");
+            return response.json();
+        }
+
+        async function fetchState(iteration, n_steps) {
+            const response = await fetch(`/api/state?iteration=${iteration}&n_steps=${n_steps}`);
+            return response.json();
+        }
+
+        // 紫色透明度公式：索引越大，透明度越大
+        function calculatePurpleOpacity(index, totalPoints) {
+            return 0.3 + (index / totalPoints) * 0.7; // 透明度从 0.3 增加到 1
+        }
+
+        // 粉色透明度公式：索引越大，透明度越小
+        function calculatePinkOpacity(index, totalPoints) {
+            return 1 - (index / totalPoints) * 0.7; // 透明度从 1 降到 0.3
+        }
+
+        async function updatePlot() {
+            const iteration = document.getElementById("iteration").value;
+            const n_steps = document.getElementById("n_steps").value;
+
+            const state = await fetchState(iteration, n_steps);
+            if (state.error) {
+                alert(state.error);
+                return;
+            }
+
+            const traceCurrent = {
+                x: [state.current.position[0]],
+                y: [state.current.position[1]],
+                mode: "markers+text",
+                text: ["Current"],
+                textposition: "top center",
+                marker: { color: "black", size: 12 }
+            };
+
+            const tracePrevious = {
+                x: state.previous.map(pos => pos[0]),
+                y: state.previous.map(pos => pos[1]),
+                mode: "lines+markers",
+                line: { color: "purple", width: 2 },
+                marker: {
+                    color: state.previous.map((pos, index) => `rgba(128, 0, 128, ${calculatePurpleOpacity(index, state.previous.length)})`),
+                    size: 8
+                }
+            };
+
+            const traceNext = {
+                x: state.next.map(pos => pos[0]),
+                y: state.next.map(pos => pos[1]),
+                mode: "lines+markers",
+                line: { color: "pink", width: 2 },
+                marker: {
+                    color: state.next.map((pos, index) => `rgba(255, 105, 180, ${calculatePinkOpacity(index, state.next.length)})`),
+                    size: 8
+                }
+            };
+
+            const data = [traceCurrent, tracePrevious, traceNext];
+
+            Plotly.react("plot", [contourData, ...data], {
+                xaxis: { range: [-5, 5] },
+                yaxis: { range: [-5, 5] },
+                title: "Optimization Visualization"
+            });
+        }
+
+        (async function init() {
+            const contour = await fetchContour();
+            contourData = {
+                x: contour.x,
+                y: contour.y,
+                z: contour.z,
+                type: "contour",
+                colorscale: "Jet"
+            };
+            updatePlot();
+        })();
+    </script>
+</body>
+</html>
