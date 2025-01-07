@@ -78,8 +78,8 @@ class BFGSDirection(DirectionScheduler):
             # 更新H_inv，使用BFGS公式
             rho = 1.0 / rho_value
             term1 = np.eye(len(grad)) - rho * np.outer(s, y)
-            term2 = np.eye(len(grad)) - rho * np.outer(y, s)
-            self.H_inv = np.dot(np.dot(term1, self.H_inv), term2) + rho * np.outer(s, s)  # BFGS更新公式
+            term2 = np.eye(len(grad)) - rho * np.outer(s, y)
+            self.H_inv = np.dot(np.dot(term1, self.H_inv), term2) + rho * np.outer(s, y)  # BFGS更新公式
 
         # 根据当前Hessian的逆矩阵计算下降方向
         direction = -np.dot(self.H_inv, grad_new)
